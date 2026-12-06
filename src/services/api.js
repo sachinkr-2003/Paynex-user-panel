@@ -1,8 +1,26 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://api.paynex.co.in/api';
+const PRIMARY_API_URL = import.meta.env.VITE_API_URL || 'https://api.paynex.co.in/api';
+const PROXY_API_URL = '/proxy-api';
+let activeBaseUrl = PRIMARY_API_URL;
 import { generateRealisticCandles } from '../utils/chartDataGenerator';
 
+export function getActiveApiUrl() {
+  return activeBaseUrl;
+}
+
+export function resolveApiMediaUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  let clean = url.trim();
+  if (clean.startsWith('http://api.paynex.co.in')) {
+    clean = clean.replace('http://api.paynex.co.in', 'https://api.paynex.co.in');
+  }
+  if (activeBaseUrl === PROXY_API_URL && clean.startsWith('https://api.paynex.co.in/api/')) {
+    return clean.replace('https://api.paynex.co.in/api', PROXY_API_URL);
+  }
+  return clean;
+}
+
 /**
- * Universal request wrapper for User Panel with JWT Bearer auth
+ * Universal request wrapper for User Panel with JWT Bearer auth & automatic proxy fallback
  */
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('paynex_user_token') || localStorage.getItem('paynex_token');
@@ -12,29 +30,52 @@ async function request(endpoint, options = {}) {
     ...options.headers,
   };
 
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const performFetch = async (baseUrl) => {
+    const response = await fetch(`${baseUrl}${endpoint}`, {
       ...options,
       headers,
     });
-
     const contentType = response.headers.get('content-type') || '';
     if (response.status === 502 || response.status === 503 || response.status === 504) {
-      throw new Error(`Server is offline (${response.status} Bad Gateway). Please check back shortly.`);
+      const err = new Error(`Server is offline (${response.status} Bad Gateway). Please check back shortly.`);
+      err.isGatewayOrNetwork = true;
+      throw err;
     }
-
     if (!contentType.includes('application/json')) {
       const text = await response.text();
       throw new Error(`Server returned unexpected response (${response.status}): ${text.slice(0, 100)}`);
     }
-
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.message || `HTTP error! status: ${response.status}`);
     }
     return data;
+  };
+
+  try {
+    return await performFetch(activeBaseUrl);
   } catch (error) {
-    if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+    const canFallback =
+      typeof window !== 'undefined' &&
+      activeBaseUrl !== PROXY_API_URL &&
+      !window.location.hostname.includes('localhost') &&
+      (error.isGatewayOrNetwork ||
+        error.name === 'TypeError' ||
+        error.message?.includes('Failed to fetch') ||
+        error.message?.includes('NetworkError'));
+
+    if (canFallback) {
+      try {
+        const res = await performFetch(PROXY_API_URL);
+        activeBaseUrl = PROXY_API_URL;
+        return res;
+      } catch (proxyErr) {
+        console.error(`Proxy User API Error [${endpoint}]:`, proxyErr.message);
+        throw proxyErr;
+      }
+    }
+
+    if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
       throw new Error('Unable to connect to Paynex server. Please verify your connection.');
     }
     console.error(`User API Error [${endpoint}]:`, error.message);

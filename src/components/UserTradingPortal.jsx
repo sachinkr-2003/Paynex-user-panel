@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import userApi from '../services/api';
+import userApi, { resolveApiMediaUrl } from '../services/api';
 import { showUserSuccess, showUserWarning, showUserError } from '../utils/swal';
 import { FIFTY_STOCKS_MAP, getCompanyQrUrl, enrichStockWithPayment, getCustomQrOverride, getStockGroup, getSavedGroupQrs, getSavedGroupInterestRates, DEFAULT_GROUP_INTEREST } from '../data/stocksData';
 import AssetIcon from './AssetIcon';
@@ -409,9 +409,7 @@ const UserTradingPortal = ({
               ? a.qrCode.trim()
               : null;
             const rawEffectiveQr = groupQr || serverQr || (custom?.qrCode || '') || defaultAssetQr;
-            const normalizedQr = rawEffectiveQr.startsWith('http://api.paynex.co.in')
-              ? rawEffectiveQr.replace('http://api.paynex.co.in', 'https://api.paynex.co.in')
-              : rawEffectiveQr;
+            const normalizedQr = resolveApiMediaUrl(rawEffectiveQr);
             const effectiveQr = normalizedQr.startsWith('assets/') ? `/images/${normalizedQr.split('/').pop()}` : normalizedQr;
             const effectiveUpi = (a.upiId && a.upiId.trim()) ? a.upiId : (custom?.upiId || 'paynex.crypto@icici');
             const effectivePayee = (a.payeeName && a.payeeName.trim()) ? a.payeeName : (custom?.payeeName || `${a.name} Trading Desk`);

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Zap, ShieldCheck, CheckCircle2, Check, X, Copy, Smartphone, Info, Camera, Upload, Clock, RefreshCw } from 'lucide-react';
-import userApi from '../services/api';
+import userApi, { resolveApiMediaUrl } from '../services/api';
 import { showUserSuccess, showUserWarning, showUserError } from '../utils/swal';
 import { FIFTY_STOCKS, getCompanyQrUrl, enrichStockWithPayment } from '../data/stocksData';
 
@@ -68,9 +68,7 @@ const UpiPaymentGateway = ({ isOpen, onClose, onRechargeSuccess, initialCompany 
           const groupQr = (groupQrs && (groupQrs[safeGrp] || groupQrs[String(safeGrp)]) && (groupQrs[safeGrp] || groupQrs[String(safeGrp)]).trim()) || '';
           const stockQr = (a.qrCode && typeof a.qrCode === 'string' && a.qrCode.trim()) || '';
           const rawQr = groupQr || stockQr || defaultGroupQr;
-          const httpsQr = rawQr.startsWith('http://api.paynex.co.in')
-            ? rawQr.replace('http://api.paynex.co.in', 'https://api.paynex.co.in')
-            : rawQr;
+          const httpsQr = resolveApiMediaUrl(rawQr);
           const cleanQr = httpsQr.startsWith('assets/') ? `/images/${httpsQr.split('/').pop()}` : httpsQr;
 
           const groupRate = (groupRates && (groupRates[safeGrp] !== undefined && groupRates[safeGrp] !== null))
