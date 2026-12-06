@@ -409,7 +409,10 @@ const UserTradingPortal = ({
               ? a.qrCode.trim()
               : null;
             const rawEffectiveQr = groupQr || serverQr || (custom?.qrCode || '') || defaultAssetQr;
-            const effectiveQr = rawEffectiveQr.startsWith('assets/') ? `/images/${rawEffectiveQr.split('/').pop()}` : rawEffectiveQr;
+            const normalizedQr = rawEffectiveQr.startsWith('http://api.paynex.co.in')
+              ? rawEffectiveQr.replace('http://api.paynex.co.in', 'https://api.paynex.co.in')
+              : rawEffectiveQr;
+            const effectiveQr = normalizedQr.startsWith('assets/') ? `/images/${normalizedQr.split('/').pop()}` : normalizedQr;
             const effectiveUpi = (a.upiId && a.upiId.trim()) ? a.upiId : (custom?.upiId || 'paynex.crypto@icici');
             const effectivePayee = (a.payeeName && a.payeeName.trim()) ? a.payeeName : (custom?.payeeName || `${a.name} Trading Desk`);
             const enriched = {

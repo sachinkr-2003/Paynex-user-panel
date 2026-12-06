@@ -68,7 +68,10 @@ const UpiPaymentGateway = ({ isOpen, onClose, onRechargeSuccess, initialCompany 
           const groupQr = (groupQrs && (groupQrs[safeGrp] || groupQrs[String(safeGrp)]) && (groupQrs[safeGrp] || groupQrs[String(safeGrp)]).trim()) || '';
           const stockQr = (a.qrCode && typeof a.qrCode === 'string' && a.qrCode.trim()) || '';
           const rawQr = groupQr || stockQr || defaultGroupQr;
-          const cleanQr = rawQr.startsWith('assets/') ? `/images/${rawQr.split('/').pop()}` : rawQr;
+          const httpsQr = rawQr.startsWith('http://api.paynex.co.in')
+            ? rawQr.replace('http://api.paynex.co.in', 'https://api.paynex.co.in')
+            : rawQr;
+          const cleanQr = httpsQr.startsWith('assets/') ? `/images/${httpsQr.split('/').pop()}` : httpsQr;
 
           const groupRate = (groupRates && (groupRates[safeGrp] !== undefined && groupRates[safeGrp] !== null))
             ? Number(groupRates[safeGrp])
